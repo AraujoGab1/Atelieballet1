@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estoque — Ateliê Mabel Ballet</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+{% from 'macros.html' import sidebar %}
+<div class="app-layout">
+  {{ sidebar('estoque', usuario) }}
+
+  <div class="main-content">
+    <div class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+      <div>
+        <div class="topbar-title">Estoque</div>
+        <div class="topbar-sub">Controle de quantidade em estoque</div>
+      </div>
+    </div>
+
+    <div class="page-body">
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}<div class="flash-wrap">
+          {% for cat, msg in messages %}<div class="flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+        </div>{% endif %}
+      {% endwith %}
+
+      <!-- Cards de resumo -->
+      {% set total_itens = produtos|length %}
+      {% set sem_estoque = produtos|selectattr('quantidade','eq',0)|list|length %}
+      {% set baixo = produtos|selectattr('quantidade','le',3)|selectattr('quantidade','gt',0)|list|length %}
+      <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px">
+        <div class="stat-card anim-1">
+          <span class="stat-icon">📦</span>
+          <div class="stat-label">Total de Produtos</div>
+          <div class="stat-value">{{ total_itens }}</div>
+        </div>
+        <div class="stat-card anim-2">
+          <span class="stat-icon">⚠️</span>
+          <div class="stat-label">Estoque Baixo</div>
+          <div class="stat-value" style="color:#e65100">{{ baixo }}</div>
+        </div>
+        <div class="stat-card anim-3">
+          <span class="stat-icon">🚫</span>
+          <div class="stat-label">Sem Estoque</div>
+          <div class="stat-value" style="color:#c62828">{{ sem_estoque }}</div>
+        </div>
+      </div>
+
+      <!-- Tabela de estoque -->
+      <div class="card anim-2">
+        <div class="card-header">
+          <span class="card-icon">◈</span>
+          <h2 class="card-title">Controle de Estoque</h2>
+        </div>
+
+        {% if produtos %}
+        <div class="table-wrapper">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Produto</th>
+                <th>Categoria</th>
+                <th style="width:200px">Nível de Estoque</th>
+                <th>Qtd</th>
+                <th>Status</th>
+                <th>Atualizar</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% set max_qtd = produtos|map(attribute='quantidade')|max if produtos else 1 %}
+              {% for p in produtos %}
+              <tr class="table-row" style="animation-delay:{{ loop.index0 * 0.04 }}s">
+                <td><strong style="font-weight:400">{{ p['nome'] }}</strong></td>
+                <td class="td-muted">{{ p['categoria'] or '—' }}</td>
+                <td>
+                  <div class="estoque-bar-wrap">
+                    <div class="estoque-bar-bg">
+                      <div class="estoque-bar-fill"
+                           style="width:{{ [((p['quantidade'] / (max_qtd if max_qtd > 0 else 1)) * 100)|int, 100]|min }}%;
+                                  background: {% if p['quantidade'] == 0 %}#e57373{% elif p['quantidade'] <= 3 %}#ffb74d{% else %}linear-gradient(90deg,var(--rose-light),var(--rose)){% endif %}">
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td class="td-muted">{{ p['quantidade'] }}</td>
+                <td>
+                  {% if p['quantidade'] == 0 %}
+                    <span class="status status-zero">Sem estoque</span>
+                  {% elif p['quantidade'] <= 3 %}
+                    <span class="status status-baixo">Estoque baixo</span>
+                  {% else %}
+                    <span class="status status-ok">OK</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <form method="POST" action="/atualizar_estoque" style="display:flex;gap:6px;align-items:center">
+                    <input type="hidden" name="produto_id" value="{{ p['id'] }}">
+                    <input class="input" name="quantidade" type="number" min="0"
+                           value="{{ p['quantidade'] }}"
+                           style="width:70px;padding:6px 10px;font-size:0.85rem">
+                    <button class="btn-primary" type="submit" style="padding:7px 12px;font-size:0.75rem">✓</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <span class="empty-icon">📊</span>
+          <p class="empty-text">Nenhum produto cadastrado.</p>
+          <p class="empty-sub"><a href="/produtos" style="color:var(--rose)">Cadastrar produtos →</a></p>
+        </div>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

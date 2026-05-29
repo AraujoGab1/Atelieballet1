@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — Ateliê Mabel Ballet</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+{% from 'macros.html' import sidebar %}
+<div class="app-layout">
+  {{ sidebar('dashboard', usuario) }}
+
+  <div class="main-content">
+    <div class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+      <div>
+        <div class="topbar-title">Painel Principal</div>
+        <div class="topbar-sub">Visão geral do ateliê</div>
+      </div>
+    </div>
+
+    <div class="page-body">
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}<div class="flash-wrap">
+          {% for cat, msg in messages %}<div class="flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+        </div>{% endif %}
+      {% endwith %}
+
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card anim-1">
+          <span class="stat-icon">📦</span>
+          <div class="stat-label">Produtos</div>
+          <div class="stat-value">{{ total_produtos }}</div>
+        </div>
+        <div class="stat-card anim-2">
+          <span class="stat-icon">👥</span>
+          <div class="stat-label">Clientes</div>
+          <div class="stat-value">{{ total_clientes }}</div>
+        </div>
+        <div class="stat-card anim-3">
+          <span class="stat-icon">🛍️</span>
+          <div class="stat-label">Vendas</div>
+          <div class="stat-value">{{ total_vendas }}</div>
+        </div>
+        <div class="stat-card anim-4">
+          <span class="stat-icon">💰</span>
+          <div class="stat-label">Receita Total</div>
+          <div class="stat-value rosa">R$ {{ "%.0f"|format(receita_total) }}</div>
+        </div>
+      </div>
+
+      <!-- Últimas vendas -->
+      <div class="card anim-2">
+        <div class="card-header">
+          <span class="card-icon">◈</span>
+          <h2 class="card-title">Últimas Vendas</h2>
+          <a href="/vendas" class="btn-primary" style="padding:8px 16px;font-size:0.75rem">Ver todas</a>
+        </div>
+
+        {% if ultimas_vendas %}
+        <div class="table-wrapper">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Cliente</th>
+                <th>Produto</th>
+                <th>Qtd</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for v in ultimas_vendas %}
+              <tr class="table-row">
+                <td>{{ v['cliente'] }}</td>
+                <td>{{ v['produto'] }}</td>
+                <td class="td-muted">{{ v['quantidade'] }}</td>
+                <td class="td-money">R$ {{ "%.2f"|format(v['total']) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <span class="empty-icon">🛍️</span>
+          <p class="empty-text">Nenhuma venda registrada ainda.</p>
+          <p class="empty-sub"><a href="/vendas" style="color:var(--rose)">Registrar primeira venda →</a></p>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if estoque_baixo > 0 %}
+      <div class="card" style="border-color:rgba(255,160,0,0.3);background:#fffdf0">
+        <div class="card-header">
+          <span>⚠️</span>
+          <h2 class="card-title" style="color:#e65100">Atenção: Estoque Baixo</h2>
+        </div>
+        <p style="color:#795548;font-size:0.9rem">
+          {{ estoque_baixo }} produto(s) com estoque igual ou inferior a 3 unidades.
+          <a href="/estoque" style="color:var(--rose);font-weight:500">Ver estoque →</a>
+        </p>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

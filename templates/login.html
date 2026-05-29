@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Ateliê Mabel Ballet</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-page">
+  <div class="login-box">
+    <span class="login-icon">🩰</span>
+    <h1 class="login-title">Ateliê Mabel Ballet</h1>
+    <p class="login-sub">Sistema de Gestão</p>
+
+    {% if erro %}
+      <div class="login-erro">{{ erro }}</div>
+    {% endif %}
+
+    <form method="POST" action="/login">
+      <div class="form-group">
+        <label class="label" for="email">E-mail</label>
+        <input class="input" type="email" id="email" name="email" placeholder="admin@gmail.com" required autofocus>
+      </div>
+      <div class="form-group" style="margin-top:14px">
+        <label class="label" for="senha">Senha</label>
+        <input class="input" type="password" id="senha" name="senha" placeholder="••••••••" required>
+      </div>
+      <button class="btn-login" type="submit">Entrar</button>
+    </form>
+
+    <p class="login-hint">Acesso restrito • Ateliê Mabel Ballet</p>
+  </div>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

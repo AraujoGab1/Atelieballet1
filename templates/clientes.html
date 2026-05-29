@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clientes — Ateliê Mabel Ballet</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+{% from 'macros.html' import sidebar %}
+<div class="app-layout">
+  {{ sidebar('clientes', usuario) }}
+
+  <div class="main-content">
+    <div class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+      <div>
+        <div class="topbar-title">Clientes</div>
+        <div class="topbar-sub">Cadastro e listagem de clientes</div>
+      </div>
+    </div>
+
+    <div class="page-body">
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}<div class="flash-wrap">
+          {% for cat, msg in messages %}<div class="flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+        </div>{% endif %}
+      {% endwith %}
+
+      <!-- Formulário -->
+      <div class="card anim-1">
+        <div class="card-header">
+          <span class="card-icon">✦</span>
+          <h2 class="card-title">Cadastrar Cliente</h2>
+        </div>
+        <form method="POST" action="/cadastrar_cliente">
+          <div class="form-grid" style="grid-template-columns:2fr 1fr">
+            <div class="form-group">
+              <label class="label">Nome</label>
+              <input class="input" name="nome" placeholder="Nome completo" required>
+            </div>
+            <div class="form-group">
+              <label class="label">Contato</label>
+              <input class="input" name="contato" placeholder="Telefone ou e-mail">
+            </div>
+          </div>
+          <button class="btn-primary" type="submit">+ Cadastrar Cliente</button>
+        </form>
+      </div>
+
+      <!-- Gráficos -->
+      {% if graf_compras_labels %}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px" class="anim-2">
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-icon">🛍️</span>
+            <h2 class="card-title">Compras por Cliente</h2>
+          </div>
+          <canvas id="grafCompras" height="220"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-icon">💰</span>
+            <h2 class="card-title">Receita por Cliente</h2>
+          </div>
+          <canvas id="grafReceita" height="220"></canvas>
+        </div>
+
+      </div>
+      {% endif %}
+
+      <!-- Lista -->
+      <div class="card anim-3">
+        <div class="card-header">
+          <span class="card-icon">◈</span>
+          <h2 class="card-title">Clientes Cadastrados</h2>
+          <span class="badge">{{ clientes|length }}</span>
+        </div>
+
+        {% if clientes %}
+        <div class="table-wrapper">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Nome</th>
+                <th>Contato</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in clientes %}
+              <tr class="table-row" style="animation-delay:{{ loop.index0 * 0.04 }}s">
+                <td class="td-muted">{{ c['id'] }}</td>
+                <td>{{ c['nome'] }}</td>
+                <td class="td-muted">{{ c['contato'] or '—' }}</td>
+                <td>
+                  <a href="/excluir_cliente/{{ c['id'] }}" class="btn-danger"
+                     onclick="return confirm('Excluir {{ c['nome'] }}?')">🗑 Excluir</a>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <span class="empty-icon">👥</span>
+          <p class="empty-text">Nenhum cliente cadastrado.</p>
+          <p class="empty-sub">Adicione clientes usando o formulário acima.</p>
+        </div>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+  const comprasLabels  = {{ graf_compras_labels | tojson }};
+  const comprasValores = {{ graf_compras_valores | tojson }};
+  const receitaLabels  = {{ graf_receita_labels | tojson }};
+  const receitaValores = {{ graf_receita_valores | tojson }};
+
+  const palette = ['#c9a0a0','#b08080','#d4b5b5','#8c6060','#e8d5d5','#a07070','#c0a0a0','#906565'];
+
+  if (comprasLabels.length) {
+    new Chart(document.getElementById('grafCompras'), {
+      type: 'bar',
+      data: {
+        labels: comprasLabels,
+        datasets: [{ label: 'Nº de compras', data: comprasValores,
+          backgroundColor: palette, borderRadius: 6, borderSkipped: false }]
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { ticks: { color: '#9a8080', stepSize: 1 }, grid: { color: 'rgba(180,140,140,0.1)' } },
+          x: { ticks: { color: '#9a8080' }, grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  if (receitaLabels.length) {
+    new Chart(document.getElementById('grafReceita'), {
+      type: 'doughnut',
+      data: {
+        labels: receitaLabels,
+        datasets: [{ data: receitaValores, backgroundColor: palette, borderWidth: 2, borderColor: '#2d1f1f' }]
+      },
+      options: {
+        plugins: { legend: { position: 'bottom', labels: { color: '#9a8080', padding: 12 } } }
+      }
+    });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vendas — Ateliê Mabel Ballet</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+{% from 'macros.html' import sidebar %}
+<div class="app-layout">
+  {{ sidebar('vendas', usuario) }}
+
+  <div class="main-content">
+    <div class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+      <div>
+        <div class="topbar-title">Vendas</div>
+        <div class="topbar-sub">Registro de vendas realizadas</div>
+      </div>
+    </div>
+
+    <div class="page-body">
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}<div class="flash-wrap">
+          {% for cat, msg in messages %}<div class="flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+        </div>{% endif %}
+      {% endwith %}
+
+      <!-- Formulário -->
+      <div class="card anim-1">
+        <div class="card-header">
+          <span class="card-icon">✦</span>
+          <h2 class="card-title">Registrar Venda</h2>
+        </div>
+
+        {% if clientes and produtos %}
+        <form method="POST" action="/registrar_venda">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="label">Cliente</label>
+              <select class="select" name="cliente" required>
+                <option value="" disabled selected>Selecione o cliente</option>
+                {% for c in clientes %}
+                  <option value="{{ c['id'] }}">{{ c['nome'] }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="label">Produto</label>
+              <select class="select" name="produto" required>
+                <option value="" disabled selected>Selecione o produto</option>
+                {% for p in produtos %}
+                  <option value="{{ p['id'] }}">{{ p['nome'] }} — R$ {{ "%.2f"|format(p['preco']) }} ({{ p['quantidade'] }} em estoque)</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="label">Quantidade</label>
+              <input class="input" name="quantidade" type="number" min="1" value="1" required>
+            </div>
+          </div>
+          <button class="btn-primary" type="submit">+ Registrar Venda</button>
+        </form>
+        {% else %}
+        <div class="empty-state" style="padding:24px 0 8px">
+          <span class="empty-icon">⚠️</span>
+          <p class="empty-text">Cadastre clientes e produtos primeiro.</p>
+          <p class="empty-sub" style="margin-top:8px">
+            <a href="/clientes" style="color:var(--rose)">Ir para Clientes</a> •
+            <a href="/produtos" style="color:var(--rose)">Ir para Produtos</a>
+          </p>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Gráficos -->
+      {% if vendas %}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px" class="anim-2">
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-icon">📊</span>
+            <h2 class="card-title">Receita por Produto</h2>
+          </div>
+          <canvas id="grafReceita" height="220"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-icon">🥧</span>
+            <h2 class="card-title">Vendas por Cliente</h2>
+          </div>
+          <canvas id="grafClientes" height="220"></canvas>
+        </div>
+
+      </div>
+      {% endif %}
+
+      <!-- Lista -->
+      <div class="card anim-3">
+        <div class="card-header">
+          <span class="card-icon">◈</span>
+          <h2 class="card-title">Histórico de Vendas</h2>
+          <span class="badge">{{ vendas|length }}</span>
+        </div>
+
+        {% if vendas %}
+        <div class="table-wrapper">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Cliente</th>
+                <th>Produto</th>
+                <th>Qtd</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for v in vendas %}
+              <tr class="table-row" style="animation-delay:{{ loop.index0 * 0.04 }}s">
+                <td class="td-muted">{{ v['id'] }}</td>
+                <td>{{ v['cliente'] }}</td>
+                <td class="td-muted">{{ v['produto'] }}</td>
+                <td class="td-muted">{{ v['quantidade'] }}</td>
+                <td class="td-money">R$ {{ "%.2f"|format(v['total']) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div style="display:flex;gap:32px;border-top:1px solid var(--border);margin-top:20px;padding-top:20px">
+          <div>
+            <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:.14em;color:var(--text-muted)">Total de vendas</div>
+            <div style="font-family:'Cormorant Garamond',serif;font-size:1.5rem;color:var(--rose-dark)">{{ vendas|length }}</div>
+          </div>
+          <div>
+            <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:.14em;color:var(--text-muted)">Receita total</div>
+            <div style="font-family:'Cormorant Garamond',serif;font-size:1.5rem;color:var(--rose-dark)">
+              R$ {{ "%.2f"|format(vendas|sum(attribute='total')) }}
+            </div>
+          </div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <span class="empty-icon">🛍️</span>
+          <p class="empty-text">Nenhuma venda registrada ainda.</p>
+        </div>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+  const receitaLabels  = {{ graf_receita_labels | tojson }};
+  const receitaValores = {{ graf_receita_valores | tojson }};
+  const clientesLabels  = {{ graf_clientes_labels | tojson }};
+  const clientesValores = {{ graf_clientes_valores | tojson }};
+
+  const palette = ['#c9a0a0','#b08080','#d4b5b5','#8c6060','#e8d5d5','#a07070','#c0a0a0','#906565'];
+
+  if (receitaLabels.length) {
+    new Chart(document.getElementById('grafReceita'), {
+      type: 'bar',
+      data: {
+        labels: receitaLabels,
+        datasets: [{ label: 'Receita (R$)', data: receitaValores,
+          backgroundColor: palette, borderRadius: 6, borderSkipped: false }]
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { ticks: { color: '#9a8080' }, grid: { color: 'rgba(180,140,140,0.1)' } },
+          x: { ticks: { color: '#9a8080' }, grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  if (clientesLabels.length) {
+    new Chart(document.getElementById('grafClientes'), {
+      type: 'doughnut',
+      data: {
+        labels: clientesLabels,
+        datasets: [{ data: clientesValores, backgroundColor: palette, borderWidth: 2, borderColor: '#2d1f1f' }]
+      },
+      options: {
+        plugins: { legend: { position: 'bottom', labels: { color: '#9a8080', padding: 12 } } }
+      }
+    });
+  }
+</script>
+</body>
+</html>

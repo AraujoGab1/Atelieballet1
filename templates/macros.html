@@ -1,0 +1,35 @@
+{% macro sidebar(pagina_ativa, usuario) %}
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <span class="brand-icon">🩰</span>
+    <h1>Ateliê Mabel Ballet</h1>
+    <p>Gestão</p>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-label">Menu</div>
+    <a href="/dashboard" class="nav-link {% if pagina_ativa=='dashboard' %}active{% endif %}">
+      <span class="nav-icon">🏠</span> Dashboard
+    </a>
+    <a href="/produtos" class="nav-link {% if pagina_ativa=='produtos' %}active{% endif %}">
+      <span class="nav-icon">📦</span> Produtos
+    </a>
+    <a href="/clientes" class="nav-link {% if pagina_ativa=='clientes' %}active{% endif %}">
+      <span class="nav-icon">👥</span> Clientes
+    </a>
+    <a href="/vendas" class="nav-link {% if pagina_ativa=='vendas' %}active{% endif %}">
+      <span class="nav-icon">🛍️</span> Vendas
+    </a>
+    <a href="/estoque" class="nav-link {% if pagina_ativa=='estoque' %}active{% endif %}">
+      <span class="nav-icon">📊</span> Estoque
+    </a>
+  
+  </nav>
+  <div class="sidebar-footer">
+    <div class="sidebar-user">
+      <div class="user-avatar">{{ usuario[0]|upper if usuario else 'A' }}</div>
+      <span class="user-email">{{ usuario or 'admin' }}</span>
+    </div>
+    <a href="/sair" class="btn-sair">⏻ Sair</a>
+  </div>
+</aside>
+{% endmacro %}
